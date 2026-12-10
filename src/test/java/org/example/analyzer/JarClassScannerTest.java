@@ -31,7 +31,7 @@ class JarClassScannerTest {
             addEntry(output, "notes.txt", new byte[]{1, 2, 3});
         }
 
-        List<ClassInfo> classes = new JarClassScanner().scan(jar);
+        List<ClassInfo> classes = new JarClassScanner().scanWithMethodNode(jar);
 
         assertEquals(1, classes.size());
         ClassInfo leaf = classes.get(0);
@@ -50,7 +50,7 @@ class JarClassScannerTest {
             addEntry(output, "demo/Leaf.class", leafClass(java25ClassVersion));
         }
 
-        List<ClassInfo> classes = new JarClassScanner().scan(jar);
+        List<ClassInfo> classes = new JarClassScanner().scanWithMethodNode(jar);
 
         assertEquals(List.of("demo/Leaf"), classes.stream().map(ClassInfo::name).toList());
         assertEquals(2, classes.get(0).fieldCount());
@@ -61,7 +61,7 @@ class JarClassScannerTest {
         Path jar = tempDir.resolve("broken.jar");
         Files.writeString(jar, "not a jar");
 
-        assertThrows(IOException.class, () -> new JarClassScanner().scan(jar));
+        assertThrows(IOException.class, () -> new JarClassScanner().scanWithMethodNode(jar));
     }
 
     @Test
@@ -71,7 +71,7 @@ class JarClassScannerTest {
             addEntry(output, "demo/Broken.class", new byte[]{1, 2, 3});
         }
 
-        IOException failure = assertThrows(IOException.class, () -> new JarClassScanner().scan(jar));
+        IOException failure = assertThrows(IOException.class, () -> new JarClassScanner().scanWithMethodNode(jar));
         assertTrue(failure.getMessage().contains("demo/Broken.class"));
     }
 

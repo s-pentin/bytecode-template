@@ -69,7 +69,7 @@ class OverriddenMethodsCalculatorTest {
 
     @Test
     void countsImplementationFromScannedJar() throws IOException {
-        var classes = new JarClassScanner().scan(Path.of("src/main/resources/sample.jar"));
+        var classes = new JarClassScanner().scanWithMethodNode(Path.of("src/main/resources/sample.jar"));
 
         Map<String, Integer> counts = calculator.calculate(classes);
 
@@ -86,7 +86,9 @@ class OverriddenMethodsCalculatorTest {
             addClass(output, StringMapper.class);
         }
 
-        List<ClassInfo> classes = new JarClassScanner().scan(jar);
+        JarClassScanner scanner = new JarClassScanner();
+        List<ClassInfo> classes = scanner.scanWithMethodNode(jar);
+        assertEquals(classes, scanner.scanWithVisitor(jar));
         Map<String, Integer> counts = calculator.calculate(classes);
 
         assertEquals(1, counts.get(StringMapper.class.getName().replace('.', '/')));

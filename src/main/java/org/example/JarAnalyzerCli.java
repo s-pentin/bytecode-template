@@ -24,17 +24,19 @@ public class JarAnalyzerCli {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
-        if (args.length < 1 || args.length > 2 || args[0].isBlank()
-                || (args.length == 2 && args[1].isBlank())) {
-            err.println("Usage: <jar-file> [report.json]");
+        boolean useVisitor = args.length > 0 && args[0].equals("--visitor");
+        int jarIndex = useVisitor ? 1 : 0;
+        int pathCount = args.length - jarIndex;
+        if (pathCount < 1 || pathCount > 2 || args[jarIndex].isBlank() || (pathCount == 2 && args[jarIndex + 1].isBlank())) {
+            err.println("Usage: [--visitor] <jar-file> [report.json]");
             return 2;
         }
 
         Path jarPath;
         Path reportPath;
         try {
-            jarPath = Path.of(args[0]);
-            reportPath = args.length == 2 ? Path.of(args[1]) : defaultReportPath(jarPath);
+            jarPath = Path.of(args[jarIndex]);
+            reportPath = pathCount == 2 ? Path.of(args[jarIndex + 1]) : defaultReportPath(jarPath);
         } catch (InvalidPathException e) {
             err.println("Invalid path: " + e.getMessage());
             return 2;
@@ -47,7 +49,8 @@ public class JarAnalyzerCli {
         List<ClassInfo> classes;
         ProjectReport report;
         try {
-            classes = new JarClassScanner().scan(jarPath);
+            JarClassScanner scanner = new JarClassScanner();
+            classes = useVisitor ? scanner.scanWithVisitor(jarPath) : scanner.scanWithMethodNode(jarPath);
             report = new ProjectReportBuilder().build(jarPath, classes);
         } catch (IOException | IllegalArgumentException e) {
             err.println("Cannot analyze JAR " + jarPath + ": " + e.getMessage());

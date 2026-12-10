@@ -132,4 +132,17 @@ class JarAnalyzerCliTest {
         assertEquals(2, status);
         assertEquals(originalSize, Files.size(jar));
     }
+
+    @Test
+    void writesSameReportWithVisitorFlag() throws IOException {
+        String jar = "src/main/resources/sample.jar";
+        Path treeReport = tempDir.resolve("tree.json");
+        Path visitorReport = tempDir.resolve("visitor.json");
+        PrintStream output = new PrintStream(new ByteArrayOutputStream());
+
+        assertEquals(0, JarAnalyzerCli.run(new String[]{jar, treeReport.toString()}, output, output));
+        assertEquals(0, JarAnalyzerCli.run(new String[]{"--visitor", jar, visitorReport.toString()}, output, output));
+
+        assertEquals(-1L, Files.mismatch(treeReport, visitorReport));
+    }
 }

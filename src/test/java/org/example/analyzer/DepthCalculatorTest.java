@@ -35,7 +35,7 @@ class DepthCalculatorTest {
 
     @Test
     void calculatesDepthFromScannedJar() throws IOException {
-        var classes = new JarClassScanner().scan(Path.of("src/main/resources/sample.jar"));
+        var classes = new JarClassScanner().scanWithMethodNode(Path.of("src/main/resources/sample.jar"));
 
         Map<String, Integer> depths = calculator.calculate(classes);
 

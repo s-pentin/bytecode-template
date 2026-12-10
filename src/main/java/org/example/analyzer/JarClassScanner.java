@@ -15,12 +15,23 @@ import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 public final class JarClassScanner {
 
-    public List<ClassInfo> scan(Path jarPath) throws IOException {
+    private static final int READER_FLAGS = ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES;
+
+    public List<ClassInfo> scanWithMethodNode(Path jarPath) throws IOException {
+        return scan(jarPath, this::readTree);
+    }
+
+    public List<ClassInfo> scanWithVisitor(Path jarPath) throws IOException {
+        return scan(jarPath, this::readVisitor);
+    }
+
+    private List<ClassInfo> scan(Path jarPath, Function<ClassReader, ClassInfo> readClass) throws IOException {
         Objects.requireNonNull(jarPath, "jarPath");
         List<ClassInfo> classes = new ArrayList<>();
 
@@ -33,15 +44,7 @@ public final class JarClassScanner {
                 }
 
                 try (InputStream input = jar.getInputStream(entry)) {
-                    ClassNode node = new ClassNode();
-                    new ClassReader(input).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                    List<MethodInfo> methods = new ArrayList<>();
-                    for (MethodNode method : node.methods) {
-                        methods.add(new MethodInfo(method.name, method.desc, method.access,
-                                bridgeTargetDescriptor(node.name, method)));
-                    }
-                    classes.add(new ClassInfo(node.name, node.superName, node.interfaces,
-                            node.access, node.fields.size(), methods, calculateAbc(node)));
+                    classes.add(readClass.apply(new ClassReader(input)));
                 } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
                     throw new IOException("Invalid class file in JAR: " + entry.getName(), e);
                 }
@@ -50,6 +53,23 @@ public final class JarClassScanner {
 
         classes.sort(Comparator.comparing(ClassInfo::name));
         return List.copyOf(classes);
+    }
+
+    private ClassInfo readTree(ClassReader reader) {
+        ClassNode node = new ClassNode();
+        reader.accept(node, READER_FLAGS);
+
+        List<MethodInfo> methods = new ArrayList<>();
+        for (MethodNode method : node.methods) {
+            methods.add(new MethodInfo(method.name, method.desc, method.access, bridgeTargetDescriptor(node.name, method)));
+        }
+        return new ClassInfo(node.name, node.superName, node.interfaces, node.access, node.fields.size(), methods, calculateAbc(node));
+    }
+
+    private ClassInfo readVisitor(ClassReader reader) {
+        ClassInfoVisitor visitor = new ClassInfoVisitor();
+        reader.accept(visitor, READER_FLAGS);
+        return visitor.toClassInfo();
     }
 
     private boolean isClassEntry(String entryName) {

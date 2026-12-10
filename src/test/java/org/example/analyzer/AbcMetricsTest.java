@@ -28,7 +28,9 @@ class AbcMetricsTest {
             addClass(output, "demo/AbstractClass.class", abstractClass());
         }
 
-        var classes = new JarClassScanner().scan(jar);
+        JarClassScanner scanner = new JarClassScanner();
+        var classes = scanner.scanWithMethodNode(jar);
+        assertEquals(classes, scanner.scanWithVisitor(jar));
         assertEquals(2, classes.size());
         AbcMetrics abc = classes.stream()
                 .filter(info -> info.name().equals("demo/Measured"))
